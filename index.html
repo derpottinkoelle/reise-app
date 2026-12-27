@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wohin? – Mein Reisefinder</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0E2A52">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wohin?">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:"Archivo";font-weight:600 800;font-display:swap;src:url("fonts/archivo.woff2") format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:400 600;font-display:swap;src:url("fonts/source-sans-3.woff2") format("woff2")}
+/* Farben laut Brand Book; Grubenlicht nur EIN Element pro Ansicht */
+:root{
+  --koenigsblau:#1D4F91;--nachtblau:#0E2A52;--grubenlicht:#F0A233;--eisblau:#E8EFF8;
+  --anthrazit:#1E2228;--schiefer:#5A6472;--linie:#D5DBE3;--papier:#F7F9FC;--weiss:#FFFFFF;
+  --head:"Archivo",Arial,sans-serif;--text:"Source Sans 3",Arial,sans-serif;--r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--papier);color:var(--anthrazit);font:17px/1.5 var(--text);min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--koenigsblau);outline-offset:2px}
+a{color:var(--koenigsblau)}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0;color:var(--nachtblau)}
+[hidden]{display:none!important}
+
+.top{background:var(--nachtblau);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px}
+.top-in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top svg{width:36px;height:36px;flex:none}
+.top .t{font-family:var(--head);font-weight:800;font-size:19px;line-height:1.1}
+.top .sub{font-size:13px;opacity:.8}
+
+main{max-width:560px;margin:0 auto;padding:22px 18px 24px}
+h1{font-size:28px;font-weight:800}
+h2.abschnitt{font-size:17px;font-weight:700;margin:24px 0 10px}
+.lead{color:var(--schiefer);margin:6px 0 0}
+.klein{font-size:14px;color:var(--schiefer);margin:8px 0 0}
+
+.wahl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.kachel{background:var(--weiss);border:2px solid var(--linie);border-radius:var(--r);padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-start}
+.kachel svg{width:28px;height:28px;display:block;margin-bottom:8px;stroke:var(--koenigsblau);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kachel b{display:block;font-family:var(--head);font-size:16px;color:var(--nachtblau);line-height:1.2}
+.kachel span{display:block;font-size:14px;color:var(--schiefer);margin-top:3px;line-height:1.3}
+.kachel[aria-pressed="true"]{border-color:var(--koenigsblau);background:var(--eisblau)}
+
+.segment{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--weiss);border:2px solid var(--linie);border-radius:var(--r);padding:4px;gap:4px}
+.segment button{border-radius:10px;padding:9px 4px;min-height:44px;font-size:15px;line-height:1.2;font-weight:600;color:var(--nachtblau)}
+.segment button[aria-pressed="true"]{background:var(--koenigsblau);color:#fff}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--weiss);border:2px solid var(--linie);border-radius:22px;padding:7px 14px;min-height:44px;font-size:15px;font-weight:600;color:var(--nachtblau)}
+.chip[aria-pressed="true"]{background:var(--koenigsblau);border-color:var(--koenigsblau);color:#fff}
+
+.feld{display:block;width:100%;min-height:50px;background:var(--weiss);border:2px solid var(--linie);border-radius:var(--r);padding:10px 14px;font-size:17px}
+input[type=range]{width:100%;accent-color:var(--koenigsblau);height:32px;margin:0}
+.schieber{display:flex;justify-content:space-between;align-items:baseline}
+.schieber b{font-family:var(--head);color:var(--koenigsblau)}
+.schalter{display:flex;align-items:center;gap:14px;background:var(--weiss);border:2px solid var(--linie);border-radius:var(--r);padding:12px 14px;width:100%;text-align:left;margin-top:16px;line-height:1.3}
+.schalter .knopf{flex:none;width:48px;height:28px;border-radius:14px;background:#A9B3C0;position:relative}
+.schalter .knopf::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.schalter[aria-checked="true"] .knopf{background:var(--koenigsblau)}
+.schalter[aria-checked="true"] .knopf::after{transform:translateX(20px)}
+.schalter b{display:block;font-family:var(--head);font-size:16px;color:var(--nachtblau)}
+.schalter small{font-size:14px;color:var(--schiefer)}
+
+.btn{display:block;width:100%;border-radius:var(--r);padding:14px 18px;font-family:var(--head);font-weight:700;font-size:17px;text-align:center}
+.btn-gold{background:var(--grubenlicht);color:var(--nachtblau);margin-top:24px;font-size:20px;font-weight:800}
+.btn-hell{background:var(--weiss);color:var(--koenigsblau);border:2px solid var(--koenigsblau);margin-top:10px}
+.zurueck{color:var(--koenigsblau);font-weight:600;padding:8px 0;margin-top:-8px}
+
+.termine{display:grid;gap:8px}
+.termin{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--weiss);border:2px solid var(--linie);border-radius:var(--r);padding:10px 14px;text-align:left;line-height:1.3}
+.termin b{display:block;font-family:var(--head);font-size:16px;color:var(--nachtblau)}
+.termin small{font-size:14px;color:var(--schiefer)}
+.termin em{font-style:normal;font-weight:600;color:var(--koenigsblau);white-space:nowrap}
+.termin[aria-pressed="true"]{border-color:var(--koenigsblau);background:var(--eisblau)}
+
+.karten{display:grid;gap:14px;margin-top:16px}
+.karte{background:var(--weiss);border:1px solid var(--linie);border-radius:var(--r);padding:16px}
+.karte h3{font-size:20px;font-weight:800}
+.karte .ort{font-size:15px;color:var(--schiefer);margin:2px 0 0}
+.karte p{margin:10px 0 0}
+.karte .fakten{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;font-weight:600;color:var(--koenigsblau)}
+.karte .warum{background:var(--eisblau);border-radius:10px;padding:8px 12px;font-size:15px}
+.wetter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;text-align:center;font-size:13px;line-height:1.35;color:var(--schiefer)}
+.wetter div{border:1px solid var(--linie);border-radius:10px;padding:6px 2px}
+.wetter b{display:block;color:var(--anthrazit);font-size:15px}
+details.info{border-top:1px solid var(--linie);margin-top:10px}
+details.info+details.info{margin-top:0}
+details.info summary{font-family:var(--head);font-weight:700;font-size:16px;color:var(--koenigsblau);cursor:pointer;padding:11px 0}
+details.info[open]{padding-bottom:12px}
+details.info p{margin:0 0 8px;font-size:15px}
+.klima{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:13px;line-height:1.35;color:var(--schiefer)}
+.klima div{border:1px solid var(--linie);border-radius:10px;padding:6px 2px}
+.klima div.jetzt{border-color:var(--koenigsblau);background:var(--eisblau);color:var(--anthrazit)}
+.klima b{display:block;color:var(--anthrazit);font-size:16px}
+.platz{border-top:1px solid var(--linie);padding:9px 0;font-size:15px;line-height:1.35}
+.platz b{display:block;color:var(--nachtblau)}
+.platz a{font-weight:600;margin-right:14px;display:inline-block;padding:5px 0}
+.flugfelder{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.flugfelder label{font-size:14px;color:var(--schiefer);min-width:0}
+.flugfelder .feld{padding:8px 10px;font-size:16px;min-width:0}
+.flugfelder .ganz{grid-column:1/-1}
+.btn-blau{background:var(--koenigsblau);color:#fff;text-decoration:none}
+.fuss{max-width:560px;margin:0 auto;padding:0 18px calc(env(safe-area-inset-bottom) + 86px);font-size:13px;color:var(--schiefer);text-align:center}
+.fuss a{color:var(--schiefer)}
+.links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:15px;font-weight:600}
+.links a{padding:6px 0}
+.aktion{display:flex;gap:8px;margin-top:10px}
+.aktion button{flex:1;border:2px solid var(--linie);border-radius:10px;padding:8px;min-height:44px;font-size:15px;font-weight:600;color:var(--nachtblau)}
+.aktion button[aria-pressed="true"]{background:var(--koenigsblau);border-color:var(--koenigsblau);color:#fff}
+.leer{background:var(--weiss);border:1px solid var(--linie);border-radius:var(--r);padding:18px;margin-top:16px}
+
+.stand{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:15px;margin-top:10px}
+.stand b{text-align:right}
+.balken{grid-column:1/-1;height:8px;background:var(--eisblau);border-radius:4px;overflow:hidden;margin-bottom:6px}
+.balken i{display:block;height:100%;background:var(--koenigsblau)}
+details.kont{background:var(--weiss);border:1px solid var(--linie);border-radius:var(--r);margin-top:10px;padding:0 14px}
+details.kont summary{font-family:var(--head);font-weight:700;color:var(--nachtblau);cursor:pointer;padding:13px 0}
+.land label{display:flex;align-items:center;gap:10px;min-height:44px}
+.land input{width:22px;height:22px;flex:none;accent-color:var(--koenigsblau)}
+.land{display:grid;grid-template-columns:1fr 140px;gap:10px;align-items:center;border-top:1px solid var(--linie);padding:7px 0;line-height:1.25}
+.land select{min-height:44px;border:1px solid var(--linie);border-radius:10px;background:var(--papier);padding:4px 8px;font-size:15px;width:100%}
+.land select.an{background:var(--eisblau);border-color:var(--koenigsblau);font-weight:600}
+
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--weiss);border-top:1px solid var(--linie);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{padding:16px 4px;font-family:var(--head);font-weight:700;font-size:15px;color:var(--schiefer);border-top:3px solid transparent;margin-top:-1px}
+nav button[aria-current="page"]{color:var(--koenigsblau);border-top-color:var(--koenigsblau)}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 52 24 18l12 20 7-10 17 24z" fill="#fff"/><circle cx="46" cy="16" r="6" fill="#fff"/></svg>
+  <div><div class="t">Wohin?</div><div class="sub">Dein Reisefinder ab Köln</div></div>
+</div></header>
+
+<main>
+  <section id="s-suche">
+    <h1>Wie viel Zeit hast du?</h1>
+    <div class="wahl-grid" id="modi"></div>
+    <div id="filter"></div>
+  </section>
+  <section id="s-treffer" hidden>
+    <button class="zurueck" id="zurueck">‹ Auswahl ändern</button>
+    <h1 id="t-titel" tabindex="-1"></h1>
+    <p class="lead" id="t-info"></p>
+    <div class="karten" id="t-karten"></div>
+    <button class="btn btn-hell" id="mehr">Drei andere zeigen</button>
+  </section>
+  <section id="s-merk" hidden>
+    <h1>Merkliste</h1>
+    <div id="merk"></div>
+  </section>
+  <section id="s-land" hidden>
+    <h1>Deine Länder</h1>
+    <p class="lead" id="l-summe"></p>
+    <div class="stand" id="l-stand"></div>
+    <p class="klein">Hak die Länder ab, in denen du schon warst. Die Liste bleibt nur auf diesem Gerät. „Abgehakt“ und „Kein Interesse“ blendet die App nur bei Fernreisen aus. „Gern nochmal“ bleibt überall im Rennen.</p>
+    <h2 class="abschnitt"><label for="l-suche">Land suchen</label></h2>
+    <input class="feld" id="l-suche" type="search" placeholder="z. B. Peru" autocomplete="off">
+    <div id="l-liste"></div>
+  </section>
+  <p id="fehler" class="leer" role="alert" hidden></p>
+</main>
+
+<footer class="fuss">Klima und Wetter: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Campingplätze: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a><br><a href="https://derpottinkoelle.github.io/impressum/">Impressum</a> · <a href="https://derpottinkoelle.github.io/datenschutz/#reise-app">Datenschutz</a></footer>
+
+<nav aria-label="Hauptmenü"><div>
+  <button data-tab="suche" aria-current="page">Entdecken</button>
+  <button data-tab="merk">Merkliste</button>
+  <button data-tab="land">Länder</button>
+</div></nav>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const KOELN = {lat:50.938, lon:6.957};
+const SPEICHER = "reise-app-v1";
+
+const MODI = {
+  kurz:{n:"Kurz raus", s:"Nachmittag oder Tag", titel:"Raus aus der Bude", i:'<path d="M9 4v10l-4 5v6h18v-3l-8-4V4z"/><path d="M5 22h18M15 8h-3M15 12h-3"/>'},
+  wochenende:{n:"Bulli-Wochenende", s:"2 bis 4 Tage", titel:"Ab in den Bulli", i:'<path d="M3 19V9q0-3 3-3h14q2 0 3 2l3 6v5h-3M8 19h9M3 13h22M12 6v7M19 6v7"/><circle cx="6.5" cy="20" r="2.5"/><circle cx="20" cy="20" r="2.5"/>'},
+  bulliurlaub:{n:"Bulli-Urlaub", s:"1 bis 3 Wochen", titel:"Mit dem Bulli weiter weg", i:'<path d="M2 21 10 7l5 8 3-4 8 10z"/><path d="M3 25q3-2 6 0t6 0 6 0 5 0"/>'},
+  fern:{n:"Fernreise", s:"ab 2 Wochen, neue Länder", titel:"Einmal weit weg", i:'<circle cx="14" cy="14" r="11"/><path d="M3 14h22M14 3q-9 11 0 22M14 3q9 11 0 22"/>'}
+};
+const LUST = {
+  kurz:["wandern","stadt","natur","wasser","kultur"],
+  wochenende:["wandern","wasser","berge","kultur","tiere"],
+  bulliurlaub:["wandern","berge","wasser","natur","kultur"],
+  fern:["natur","berge","dschungel","wandern","kultur","tiere"]
+};
+const TAG = {wandern:"Wandern",stadt:"Stadt",natur:"Natur",wasser:"Wasser",kultur:"Kultur",berge:"Berge",tiere:"Tiere",dschungel:"Dschungel"};
+const STUFE = {1:"Entspannt",2:"Gemischt",3:"Sportlich"};
+const BUDGET = {1:"vor Ort eher günstig",2:"vor Ort mittel",3:"vor Ort eher teuer"};
+
+let ZIELE = [], KONT = {}, LAND = {};
+let S = {laender:null, gemerkt:[], weg:[], modus:"kurz", wer:"zwei", f:{}};
+let gezeigt = new Set(), wetterSpeicher = {};
+
+function sichern(){ try{ localStorage.setItem(SPEICHER, JSON.stringify(S)); }catch(e){} }
+function filterVon(m){
+  const jetzt = new Date().getMonth()+1;
+  const basis = {
+    kurz:{dauer:"halb",lust:[],lv:2},
+    wochenende:{km:250,monat:0,lust:[],lv:2,strom:true},
+    bulliurlaub:{wochen:2,monat:0,lust:[],lv:2,strom:true},
+    fern:{wochen:3,monat:jetzt%12+1,lust:[],lv:2,budget:3}
+  }[m];
+  const f = S.f[m] || (S.f[m] = {});
+  for(const k in basis) if(!(k in f)) f[k] = basis[k];
+  return f;
+}
+
+/* ---------- Entfernung: Luftlinie x 1,25 als grobe Straßenschätzung ---------- */
+function luftlinie(z){
+  const r = x => x*Math.PI/180, dLat = r(z.lat-KOELN.lat), dLon = r(z.lon-KOELN.lon);
+  const a = Math.sin(dLat/2)**2 + Math.cos(r(KOELN.lat))*Math.cos(r(z.lat))*Math.sin(dLon/2)**2;
+  return 12742*Math.asin(Math.sqrt(a));
+}
+const km = z => Math.max(5, Math.round(luftlinie(z)*1.25/5)*5);
+
+/* ---------- Feiertage NRW ---------- */
+function ostern(j){
+  const a=j%19,b=Math.floor(j/100),c=j%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+  h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+  mo=Math.floor((h+l-7*m+114)/31),t=(h+l-7*m+114)%31+1;
+  return new Date(j,mo-1,t);
+}
+const plus = (d,n) => new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+function langeWochenenden(){
+  const heute = new Date(); heute.setHours(0,0,0,0);
+  const aus = [];
+  for(const j of [heute.getFullYear(), heute.getFullYear()+1]){
+    const o = ostern(j);
+    aus.push({n:"Ostern",von:plus(o,-2),bis:plus(o,1),frei:0},
+             {n:"Pfingsten",von:plus(o,48),bis:plus(o,50),frei:0});
+    const einzel = [["Neujahr",new Date(j,0,1)],["Tag der Arbeit",new Date(j,4,1)],["Christi Himmelfahrt",plus(o,39)],
+      ["Fronleichnam",plus(o,60)],["Tag der Deutschen Einheit",new Date(j,9,3)],["Allerheiligen",new Date(j,10,1)]];
+    for(const [n,d] of einzel){
+      const w = d.getDay();
+      if(w===1) aus.push({n,von:plus(d,-2),bis:d,frei:0});
+      if(w===2) aus.push({n,von:plus(d,-3),bis:d,frei:1});
+      if(w===4) aus.push({n,von:d,bis:plus(d,3),frei:1});
+      if(w===5) aus.push({n,von:d,bis:plus(d,2),frei:0});
+    }
+  }
+  return aus.filter(t=>t.von>heute).sort((a,b)=>a.von-b.von).slice(0,5);
+}
+const datum = d => d.toLocaleDateString("de-DE",{day:"numeric",month:"short"});
+const tage = t => Math.round((t.bis-t.von)/864e5)+1;
+
+/* ---------- Auswahl ---------- */
+const seg = (name,opts,wert) => `<div class="segment" role="group">${opts.map(([v,n])=>`<button data-f="${name}" data-v="${v}" aria-pressed="${String(v)===String(wert)}">${n}</button>`).join("")}</div>`;
+const monatWahl = f => `<h2 class="abschnitt"><label for="f-monat">Wann?</label></h2><select class="feld" id="f-monat" data-s="monat"><option value="0">Zeitpunkt egal</option>${MONATE.map((n,i)=>`<option value="${i+1}"${f.monat===i+1?" selected":""}>${n}</option>`).join("")}</select>`;
+
+function zeigeSuche(){
+  $("modi").innerHTML = Object.entries(MODI).map(([k,m])=>`<button class="kachel" data-modus="${k}" aria-pressed="${k===S.modus}"><svg viewBox="0 0 28 28" aria-hidden="true">${m.i}</svg><b>${m.n}</b><span>${m.s}</span></button>`).join("");
+  const m = S.modus, f = filterVon(m); let h = "";
+  if(m==="kurz") h += `<h2 class="abschnitt">Wie lange?</h2>`+seg("dauer",[["halb","Nachmittag"],["tag","Ganzer Tag"]],f.dauer);
+  if(m==="wochenende"){
+    h += `<h2 class="abschnitt">Nächste lange Wochenenden in NRW</h2><div class="termine">${langeWochenenden().map(t=>{
+      const id = t.von.getFullYear()+"-"+t.n;
+      return `<button class="termin" data-termin="${esc(id)}" data-monat="${t.von.getMonth()+1}" aria-pressed="${f.termin===id}"><span><b>${t.n}</b><small>${datum(t.von)} bis ${datum(t.bis)} ${t.bis.getFullYear()}${t.frei?", 1 Urlaubstag":""}</small></span><em>${tage(t)} Tage</em></button>`;}).join("")}</div>`;
+    h += monatWahl(f);
+    h += `<h2 class="abschnitt schieber"><label for="f-km">Wie weit höchstens?</label><b id="km-wert">${f.km} km</b></h2><input type="range" id="f-km" min="100" max="400" step="25" value="${f.km}">`;
+  }
+  if(m==="bulliurlaub") h += `<h2 class="abschnitt">Wie viele Wochen?</h2>`+seg("wochen",[[1,"1"],[2,"2"],[3,"3 oder mehr"]],f.wochen)+monatWahl(f);
+  if(m==="fern" && !Object.keys(S.laender).length) h += `<div class="leer">Hak zuerst die Länder ab, in denen du schon warst. Dann schlägt dir die App nur neue vor.<button class="btn btn-hell" data-tab="land">Länder abhaken</button></div>`;
+  if(m==="fern") h += `<h2 class="abschnitt">Wie viele Wochen?</h2>`+seg("wochen",[[2,"2"],[3,"3 oder mehr"]],f.wochen)+monatWahl(f)
+    +`<h2 class="abschnitt">Kosten vor Ort</h2>`+seg("budget",[[1,"Günstig"],[2,"Bis mittel"],[3,"Egal"]],f.budget);
+  h += `<h2 class="abschnitt">Wer fährt mit?</h2>`+seg("wer",[["zwei","Zu zweit"],["allein","Ich allein"]],S.wer);
+  h += `<h2 class="abschnitt">Wie aktiv?</h2>`+seg("lv",[[1,"Entspannt"],[2,"Gemischt"],[3,"Sportlich"]],f.lv);
+  h += `<h2 class="abschnitt">Worauf hast du Lust?</h2><div class="chips">${LUST[m].map(t=>`<button class="chip" data-lust="${t}" aria-pressed="${f.lust.includes(t)}">${TAG[t]}</button>`).join("")}</div><p class="klein">Nichts gewählt heißt: alles ist recht.</p>`;
+  if("strom" in f) h += `<button class="schalter" id="strom" role="switch" aria-checked="${f.strom}"><span class="knopf"></span><span><b>Ich brauche Strom</b><small>Sucht nach Campingplätzen statt einfachen Stellplätzen</small></span></button>`;
+  h += `<button class="btn btn-gold" id="los">Drei Ideen zeigen</button><button class="btn btn-hell" id="eins">Überrasch mich mit einer</button>`;
+  $("filter").innerHTML = h;
+}
+
+/* ---------- Finden ---------- */
+const landZu = c => ["war","nein"].includes(S.laender[c]);
+function passend(){
+  const m = S.modus, f = filterVon(m);
+  return ZIELE.filter(z =>
+    z.m===m && !S.weg.includes(z.id) && z.lv.includes(f.lv)
+    && (!f.lust.length || f.lust.some(t=>z.tags.includes(t)))
+    && (!f.monat || !z.mo || z.mo.includes(f.monat))
+    && (m!=="kurz" || f.dauer==="tag" || z.halb)
+    && (m!=="wochenende" || km(z)<=f.km)
+    && (!z.w || z.w<=f.wochen)
+    && (m!=="fern" || (z.b<=f.budget && !z.l.every(landZu))));
+}
+function ziehen(anzahl){
+  const f = filterVon(S.modus);
+  let topf = passend().filter(z=>!gezeigt.has(z.id));
+  // Je mehr Wünsche ein Ziel erfüllt, desto eher kommt es dran; der Zufall mischt mit.
+  topf = topf.map(z=>({z,p:Math.random()*1.5+f.lust.filter(t=>z.tags.includes(t)).length})).sort((a,b)=>b.p-a.p).slice(0,anzahl).map(x=>x.z);
+  topf.forEach(z=>gezeigt.add(z.id));
+  return topf;
+}
+function warum(z){
+  const f = filterVon(S.modus), g = [];
+  const tr = f.lust.filter(t=>z.tags.includes(t));
+  if(tr.length) g.push(tr.map(t=>TAG[t]).join(" und "));
+  if(f.monat && z.mo) g.push("im "+MONATE[f.monat-1]+" gute Reisezeit");
+  g.push(({1:"entspannt machbar",2:"gute Mischung aus Bewegung und Pause",3:"auch sportlich ergiebig"})[f.lv]);
+  if(z.m==="fern"){
+    const neu = z.l.filter(c=>!S.laender[c]);
+    if(neu.length) g.push(neu.length>1?"neue Länder für dich":"neues Land für dich");
+    else g.push("steht bei dir auf „gern nochmal“");
+  }
+  return "Passt, weil: "+g.join(", ")+".";
+}
+function monatsText(mo){
+  if(mo.length===12) return "ganzjährig";
+  // zusammenhängende Blöcke bilden, auch über den Jahreswechsel
+  const hat = n => mo.includes((n+11)%12+1), aus = [];
+  for(let s=1;s<=12;s++) if(hat(s)&&!hat(s-1)){ let e=s; while(hat(e+1)) e++; const k=n=>MONATE[(n+11)%12].slice(0,3); aus.push(s===e?k(s):k(s)+" bis "+k(e)); }
+  return aus.join(", ");
+}
+function linkListe(z){
+  const q = encodeURIComponent, ort = z.n.replace(/[:&].*$/,"").trim()+" "+z.o.split(" / ")[0], L = [];
+  const maps = s => "https://www.google.com/maps/search/?api=1&query="+q(s);
+  if(z.m==="fern"){
+    L.push(["Sicherheitshinweise","https://www.auswaertiges-amt.de/de/ReiseUndSicherheit/reise-und-sicherheitshinweise"]);
+    L.push(["Rundreisen suchen","https://www.google.com/search?q="+q("Rundreise "+z.n+" "+(z.tags.includes("wandern")?"Wandern":""))]);
+    L.push(["Karte",`https://www.google.com/maps/search/?api=1&query=${z.lat},${z.lon}`]);
+  }else{
+    L.push(["Karte",maps(ort)]);
+    if(z.m!=="kurz"){ const f = filterVon(z.m); L.push([f.strom?"Campingplätze bei Google":"Stellplätze bei Google",maps((f.strom?"Campingplatz mit Strom ":"Wohnmobilstellplatz ")+z.o.split(" / ")[0]+" "+LAND[z.l[0]])]); }
+    if(z.tags.includes("wandern")) L.push(["Wanderungen","https://www.google.com/search?q="+q("Wanderung Rundweg "+ort)]);
+  }
+  return L.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join("");
+}
+function karte(z,mitGrund){
+  const fk = [];
+  if(z.m==="fern") fk.push("ca. "+z.h+" Std. Anreise", BUDGET[z.b], "ab "+z.w+(z.w>1?" Wochen":" Woche"));
+  else fk.push("ca. "+km(z)+" km"+(z.w?" ab Köln":""));
+  if(z.w && z.m==="bulliurlaub") fk.push("ab "+z.w+(z.w>1?" Wochen":" Woche"));
+  if(z.mo) fk.push(monatsText(z.mo));
+  const gem = S.gemerkt.includes(z.id);
+  return `<article class="karte" data-id="${z.id}"><h3>${esc(z.n)}</h3>
+    <p class="ort">${esc(z.o)}${z.m==="kurz"?"":" · "+esc(z.l.map(c=>LAND[c]).join(", "))}</p>
+    <p class="fakten">${fk.map(x=>`<span>${esc(x)}</span>`).join("")}</p>
+    <p>${esc(z.t)}</p>${mitGrund?`<p class="warum">${esc(warum(z))}</p>`:""}
+    ${z.m==="kurz"||z.m==="wochenende"?`<div class="wetter" data-wetter="${z.id}" hidden></div>`:""}
+    ${z.m==="fern"?`<details class="info" data-info="flug"><summary>Flüge und Preise</summary><div></div></details>`:""}
+    ${z.m==="wochenende"||z.m==="bulliurlaub"?`<details class="info" data-info="camping"><summary>Campingplätze in der Nähe</summary><div></div></details>`:""}
+    ${z.m!=="kurz"?`<details class="info" data-info="klima"><summary>Klima übers Jahr</summary><div></div></details>`:""}
+    <div class="links">${linkListe(z)}</div>
+    <div class="aktion"><button data-merken aria-pressed="${gem}">${gem?"Gemerkt":"Merken"}</button>${mitGrund?`<button data-weg>Nicht mehr zeigen</button>`:""}</div></article>`;
+}
+function suchen(anzahl,neu){
+  if(neu) gezeigt = new Set();
+  const alle = passend().length, tr = ziehen(anzahl);
+  $("t-titel").textContent = MODI[S.modus].titel;
+  $("t-info").textContent = alle===0 ? "" : alle===1 ? "Ein Ziel passt zu deiner Auswahl." : alle+" Ziele passen zu deiner Auswahl.";
+  $("t-karten").innerHTML = tr.length ? tr.map(z=>karte(z,true)).join("") :
+    `<div class="leer">Dazu habe ich gerade nichts Passendes. Probier einen anderen Monat, ${S.modus==="wochenende"?"mehr Kilometer":"mehr Zeit"} oder weniger Wünsche.</div>`;
+  const rest = passend().filter(z=>!gezeigt.has(z.id)).length;
+  $("mehr").hidden = alle<=tr.length;
+  $("mehr").textContent = rest ? (rest===1?"Noch eine Idee zeigen":rest===2?"Zwei andere zeigen":"Drei andere zeigen") : "Wieder von vorn";
+  ansicht("treffer"); $("t-titel").focus({preventScroll:true});
+  wetter(tr);
+}
+
+/* ---------- Wetter (Open-Meteo, übertragen werden nur die Koordinaten der Ziele) ---------- */
+function wetterWort(c){ return c===0?"Sonne":c<=2?"Heiter":c===3?"Wolken":c<=48?"Nebel":c<=57?"Niesel":c<=67?"Regen":c<=77?"Schnee":c<=82?"Schauer":c<=86?"Schnee":"Gewitter"; }
+async function wetter(liste){
+  liste = liste.filter(z=>z.m==="kurz"||z.m==="wochenende");
+  const mon = filterVon(S.modus).monat;
+  if(!liste.length || (mon && mon!==new Date().getMonth()+1)) return; // Vorhersage nur zeigen, wenn es um jetzt geht
+  const fehlt = liste.filter(z=>!wetterSpeicher[z.id]);
+  if(fehlt.length) try{
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${fehlt.map(z=>z.lat)}&longitude=${fehlt.map(z=>z.lon)}&daily=weather_code,temperature_2m_max,precipitation_probability_max&timezone=Europe%2FBerlin&forecast_days=4`);
+    if(!r.ok) return;
+    let d = await r.json(); if(!Array.isArray(d)) d=[d];
+    fehlt.forEach((z,i)=>wetterSpeicher[z.id]=d[i].daily);
+  }catch(e){ return; } // offline: dann eben ohne Wetter
+  for(const z of liste){
+    const el = document.querySelector(`[data-wetter="${z.id}"]`), d = wetterSpeicher[z.id];
+    if(!el||!d) continue;
+    el.innerHTML = d.time.map((t,i)=>`<div>${i===0?"Heute":new Date(t+"T12:00").toLocaleDateString("de-DE",{weekday:"short"})}<b>${Math.round(d.temperature_2m_max[i])}°</b>${wetterWort(d.weather_code[i])}<br>${d.precipitation_probability_max[i]??"–"} % Regen</div>`).join("");
+    el.hidden = false;
+  }
+}
+
+/* ---------- Aufklappbare Infos: werden erst beim Öffnen geladen ---------- */
+const infoSpeicher = {};
+document.addEventListener("toggle", async e=>{
+  const d = e.target; if(!d.open || !d.dataset || !d.dataset.info || d.dataset.voll) return;
+  const z = ZIELE.find(x=>x.id===d.closest(".karte").dataset.id), ziel = d.querySelector("div");
+  if(d.dataset.info==="flug"){ d.dataset.voll = 1; return flugFeld(z,ziel); }
+  const k = d.dataset.info+z.id+(d.dataset.info==="camping"?filterVon(z.m).strom:"");
+  d.dataset.voll = 1; ziel.innerHTML = "<p>Wird geladen …</p>";
+  try{ ziel.innerHTML = infoSpeicher[k] = infoSpeicher[k] || await (d.dataset.info==="klima"?klima(z):camping(z)); }
+  catch(err){ delete d.dataset.voll; ziel.innerHTML = "<p>Das ließ sich gerade nicht laden. Klapp den Bereich gleich noch einmal auf.</p>"; }
+}, true);
+
+async function klima(z){
+  const h = new Date(), ende = h.getFullYear()-(h.getMonth()===0&&h.getDate()<10?2:1), start = ende-2;
+  const r = await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${z.lat}&longitude=${z.lon}&start_date=${start}-01-01&end_date=${ende}-12-31&daily=temperature_2m_max,precipitation_sum&timezone=auto`);
+  if(!r.ok) throw new Error("Klima "+r.status);
+  const d = (await r.json()).daily, m = MONATE.map(()=>({s:0,n:0,r:0}));
+  d.time.forEach((t,i)=>{ const x=m[+t.slice(5,7)-1]; if(d.temperature_2m_max[i]!=null){x.s+=d.temperature_2m_max[i];x.n++;} if(d.precipitation_sum[i]>=1) x.r++; });
+  const mon = z.m===S.modus?filterVon(z.m).monat:0;
+  return `<p>Tageshöchstwert und Regentage im Monat, Schnitt ${start} bis ${ende}. Aus Wettermodellen berechnet, also eine grobe Orientierung.</p><div class="klima">${m.map((x,i)=>`<div${i+1===mon?' class="jetzt"':""}>${MONATE[i].slice(0,3)}<b>${x.n?Math.round(x.s/x.n)+"°":"–"}</b>${Math.round(x.r/3)}<br>Regentage</div>`).join("")}</div>`;
+}
+
+const OVERPASS = ["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+async function overpass(q){
+  for(const u of OVERPASS) try{
+    const r = await fetch(u,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(q),signal:AbortSignal.timeout(20000)});
+    if(r.ok){ const j = await r.json(); if(!(j.remark||"").includes("error")) return j.elements; }
+  }catch(e){}
+  throw new Error("Overpass nicht erreichbar");
+}
+async function camping(z){
+  const strom = filterVon(z.m).strom, art = strom?"^camp_site$":"^(camp_site|caravan_site)$";
+  let liste = [];
+  for(const radius of [12000,30000]){
+    const el = await overpass(`[out:json][timeout:18];nwr["tourism"~"${art}"]["name"](around:${radius},${z.lat},${z.lon});out center tags 300;`);
+    liste = el.map(e=>({t:e.tags,lat:e.lat??e.center?.lat,lon:e.lon??e.center?.lon})).filter(p=>p.lat!=null
+      && p.t.caravans!=="no" && p.t.motorhome!=="no" && p.t.group_only!=="yes" && p.t.backcountry!=="yes" && !["private","no"].includes(p.t.access)
+      && !(strom && p.t.power_supply==="no"));
+    if(liste.length>=4) break;
+  }
+  const da = p => p.t.power_supply && p.t.power_supply!=="no";
+  liste.forEach(p=>{ const x=(p.lon-z.lon)*Math.cos(z.lat*Math.PI/180)*111.2, y=(p.lat-z.lat)*111.2; p.d=Math.hypot(x,y); });
+  // Plätze mit bestätigtem Strom rücken nach vorn, sonst zählt die Entfernung.
+  liste.sort((a,b)=>(a.d-(strom&&da(a)?6:0))-(b.d-(strom&&da(b)?6:0)));
+  if(!liste.length) return "<p>Hier sind keine passenden Plätze eingetragen. Probier die Google-Suche unten.</p>";
+  return `<p>Entfernung als Luftlinie. Ob etwas frei ist, siehst du beim Platz selbst.</p>`+liste.slice(0,8).map(p=>{
+    const w = p.t.website||p.t["contact:website"]||p.t.url||"", tel = p.t.phone||p.t["contact:phone"]||"";
+    const info = ["ca. "+Math.max(1,Math.round(p.d))+" km", p.t.tourism==="camp_site"?"Campingplatz":"Stellplatz", da(p)?"Strom vorhanden":p.t.power_supply==="no"?"ohne Strom":"Strom: keine Angabe"];
+    return `<div class="platz"><b>${esc(p.t.name)}</b>${info.join(" · ")}<br>${/^https?:\/\//i.test(w)?`<a href="${esc(w)}" target="_blank" rel="noopener noreferrer">Website</a>`:""}${tel?`<a href="tel:${esc(tel.split(";")[0].replace(/[^+\d]/g,""))}">Anrufen</a>`:""}<a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener noreferrer">Karte</a></div>`;
+  }).join("");
+}
+
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function flugFeld(z,el){
+  const f = filterVon("fern"), heute = new Date(), min = plus(heute,1), max = plus(heute,320);
+  // erster Samstag im Wunschmonat, mit mindestens drei Wochen Vorlauf
+  const m = f.monat || z.mo.find(x=>x>heute.getMonth()+1) || z.mo[0];
+  let ab = new Date(heute.getFullYear(),m-1,1);
+  if(m-1===heute.getMonth()) ab = plus(heute,21); else if(ab<heute) ab.setFullYear(ab.getFullYear()+1);
+  if(ab<plus(heute,21)) ab = plus(heute,21);
+  while(ab.getDay()!==6) ab = plus(ab,1);
+  const zurueck = plus(ab,Math.max(f.wochen,z.w)*7);
+  el.innerHTML = `<div class="flug" data-air="${z.air}"><div class="flugfelder">
+    <label class="ganz">Ab Flughafen<select class="feld" data-flug="von">${[["DUS","Düsseldorf"],["CGN","Köln/Bonn"],["FRA","Frankfurt"],["AMS","Amsterdam"],["BRU","Brüssel"]].map(([c,n])=>`<option value="${c}"${c===(S.flughafen||"FRA")?" selected":""}>${n}</option>`).join("")}</select></label>
+    <label>Hinflug<input class="feld" type="date" data-flug="hin" min="${iso(min)}" value="${iso(ab)}"></label>
+    <label>Rückflug<input class="feld" type="date" data-flug="her" min="${iso(min)}" value="${iso(zurueck)}"></label></div>
+    <p>${zurueck>max?"Für diesen Zeitraum sind Flüge oft noch nicht buchbar. ":""}Preise gelten dort pro Person. Zielflughafen: ${z.air}.</p>
+    <a class="btn btn-blau" target="_blank" rel="noopener noreferrer">Preise bei Google Flüge ansehen</a></div>`;
+  flugLink(el.firstChild);
+}
+function flugLink(el){
+  const w = n => el.querySelector(`[data-flug="${n}"]`), a = el.querySelector("a");
+  S.flughafen = w("von").value; sichern();
+  if(w("her").value<=w("hin").value && w("hin").value) w("her").value = iso(plus(new Date(w("hin").value+"T12:00"),14));
+  a.href = "https://www.google.com/travel/flights?hl=de&curr=EUR&q="+encodeURIComponent(`Flights from ${w("von").value} to ${el.dataset.air} on ${w("hin").value} through ${w("her").value}`);
+}
+
+/* ---------- Merkliste ---------- */
+function zeigeMerk(){
+  let h = "";
+  for(const [k,m] of Object.entries(MODI)){
+    const l = ZIELE.filter(z=>z.m===k&&S.gemerkt.includes(z.id));
+    if(l.length) h += `<h2 class="abschnitt">${m.n}</h2><div class="karten">${l.map(z=>karte(z,false)).join("")}</div>`;
+  }
+  if(!h) h = `<div class="leer">Noch leer. Tippe bei einem Ziel auf „Merken“, dann findest du es hier wieder.</div>`;
+  if(S.weg.length) h += `<button class="btn btn-hell" id="wegzurueck">Ausgeblendete Ziele wieder zeigen (${S.weg.length})</button>`;
+  $("merk").innerHTML = h;
+}
+
+/* ---------- Länder ---------- */
+const warDa = c => ["war","nochmal"].includes(S.laender[c]);
+function zeigeStand(){
+  const alle = Object.keys(LAND), n = alle.filter(warDa).length;
+  $("l-summe").textContent = `Du warst schon in ${n} von ${alle.length} Ländern und Gebieten auf dieser Liste.`;
+  $("l-stand").innerHTML = Object.entries(KONT).map(([k,l])=>{const c=Object.keys(l),w=c.filter(warDa).length;return `<span>${k}</span><b>${w} von ${c.length}</b><div class="balken"><i style="width:${w/c.length*100}%"></i></div>`;}).join("");
+}
+function zeigeLaender(){
+  const s = $("l-suche").value.trim().toLowerCase();
+  const offen = new Set([...document.querySelectorAll("details.kont[open]")].map(d=>d.dataset.k));
+  const st = [["","Noch offen"],["war","Abgehakt"],["nochmal","Gern nochmal"],["nein","Kein Interesse"]];
+  $("l-liste").innerHTML = Object.entries(KONT).map(([k,l])=>{
+    const e = Object.entries(l).filter(([,n])=>n.toLowerCase().includes(s)).sort((a,b)=>a[1].localeCompare(b[1],"de"));
+    if(!e.length) return "";
+    return `<details class="kont" data-k="${k}"${s||offen.has(k)?" open":""}><summary>${k}</summary>${e.map(([c,n])=>`<div class="land"><label><input type="checkbox" data-haken="${c}"${warDa(c)?" checked":""}>${esc(n)}</label><select aria-label="Status für ${esc(n)}" data-land="${c}" class="${S.laender[c]?"an":""}">${st.map(([v,t])=>`<option value="${v}"${(S.laender[c]||"")===v?" selected":""}>${t}</option>`).join("")}</select></div>`).join("")}</details>`;
+  }).join("") || `<div class="leer">Kein Land mit diesem Namen gefunden.</div>`;
+}
+
+/* ---------- Bedienung ---------- */
+function ansicht(n){
+  for(const s of ["suche","treffer","merk","land"]) $("s-"+s).hidden = s!==n;
+  document.querySelectorAll("nav button").forEach(b=>{ (b.dataset.tab===(n==="treffer"?"suche":n)) ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"); });
+  scrollTo(0,0);
+}
+document.addEventListener("click",e=>{
+  const b = e.target.closest("button"); if(!b||!S.laender) return;
+  const d = b.dataset, f = filterVon(S.modus);
+  if(d.tab){ if(d.tab==="merk") zeigeMerk(); if(d.tab==="land"){zeigeStand();zeigeLaender();} if(d.tab==="suche") zeigeSuche(); ansicht(d.tab); return; }
+  if(d.modus){ S.modus=d.modus; sichern(); zeigeSuche(); fokus(`[data-modus="${d.modus}"]`); return; }
+  if(d.f){
+    const v = isNaN(d.v)?d.v:+d.v;
+    if(d.f==="wer"){ S.wer=v; for(const m in MODI) filterVon(m).lv = v==="allein"?3:2; } else f[d.f]=v;
+    sichern(); zeigeSuche(); fokus(`[data-f="${d.f}"][data-v="${d.v}"]`); return;
+  }
+  if(d.lust){ f.lust = f.lust.includes(d.lust)?f.lust.filter(x=>x!==d.lust):[...f.lust,d.lust]; sichern(); zeigeSuche(); fokus(`[data-lust="${d.lust}"]`); return; }
+  if(d.termin){ if(f.termin===d.termin){f.termin="";f.monat=0;}else{f.termin=d.termin;f.monat=+d.monat;} sichern(); zeigeSuche(); fokus(`[data-termin="${d.termin}"]`); return; }
+  if(b.id==="strom"){ f.strom=!f.strom; sichern(); zeigeSuche(); fokus("#strom"); return; }
+  if(b.id==="los") return suchen(3,true);
+  if(b.id==="eins") return suchen(1,true);
+  if(b.id==="mehr") return suchen(3, !passend().some(z=>!gezeigt.has(z.id)));
+  if(b.id==="zurueck"){ zeigeSuche(); ansicht("suche"); return; }
+  if(b.id==="wegzurueck"){ S.weg=[]; sichern(); zeigeMerk(); return; }
+  const k = b.closest(".karte"); if(!k) return; const id = k.dataset.id;
+  if("merken" in d){
+    const an = !S.gemerkt.includes(id);
+    S.gemerkt = an?[...S.gemerkt,id]:S.gemerkt.filter(x=>x!==id); sichern();
+    if(!$("s-merk").hidden) return zeigeMerk();
+    b.setAttribute("aria-pressed",an); b.textContent = an?"Gemerkt":"Merken";
+  }
+  if("weg" in d){ S.weg.push(id); S.gemerkt=S.gemerkt.filter(x=>x!==id); sichern(); k.innerHTML=`<p style="margin:0">Ausgeblendet. Zurückholen kannst du es unten in der Merkliste.</p>`; }
+});
+function fokus(sel){ const el=document.querySelector(sel); if(el) el.focus({preventScroll:true}); }
+document.addEventListener("input",e=>{
+  if(e.target.id==="f-km"){ filterVon(S.modus).km=+e.target.value; $("km-wert").textContent=e.target.value+" km"; sichern(); }
+  if(e.target.id==="l-suche") zeigeLaender();
+});
+document.addEventListener("change",e=>{
+  const t = e.target;
+  if(t.dataset.s==="monat"){ const f=filterVon(S.modus); f.monat=+t.value; f.termin=""; sichern(); document.querySelectorAll("[data-termin]").forEach(b=>b.setAttribute("aria-pressed",false)); }
+  if(t.dataset.haken){
+    const s = document.querySelector(`[data-land="${t.dataset.haken}"]`);
+    s.value = t.checked?"war":""; s.dispatchEvent(new Event("change",{bubbles:true})); return;
+  }
+  if(t.dataset.flug) return flugLink(t.closest(".flug"));
+  if(t.dataset.land){ if(t.value) S.laender[t.dataset.land]=t.value; else delete S.laender[t.dataset.land]; t.className=t.value?"an":""; t.closest(".land").querySelector("input").checked=warDa(t.dataset.land); sichern(); zeigeStand(); }
+});
+
+(async()=>{
+  try{
+    const [z,l] = await Promise.all(["ziele.json","laender.json"].map(u=>fetch(u).then(r=>{if(!r.ok) throw 0; return r.json();})));
+    ZIELE = z; KONT = l.kontinente; LAND = Object.assign({},...Object.values(KONT));
+    try{ const alt = JSON.parse(localStorage.getItem(SPEICHER)); if(alt) S = Object.assign(S,alt); }catch(e){}
+    if(!S.laender) S.laender = {};
+    if(!MODI[S.modus]) S.modus="kurz";
+    zeigeSuche();
+  }catch(e){ $("s-suche").hidden=true; $("fehler").hidden=false; $("fehler").textContent="Die Ziele konnten nicht geladen werden. Bitte lade die Seite neu."; }
+})();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
